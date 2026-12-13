@@ -2,7 +2,7 @@
 
 Parsonage (housing) allowance tracker for pastors: record expenses instantly or in a monthly check-in, track actual vs. designated allowance, and produce a year-end CPA packet. ChurchToolbox pastor's toolkit, FinanceTools.
 
-**Status:** build steps 1 and 2 written and tested locally (step 1 on 2026-12-11; step 2, expenses + private receipts + dashboard restyle, on 2026-12-13). **Not deployed yet**: no D1 or R2 created; `wrangler.jsonc` still has the `REPLACE_AFTER_d1_create` placeholder, and the R2 bucket `parsonage-receipts` must be created before the first deploy. No repo yet. Plan + decisions: **`PLAN.md`**.
+**Status:** build steps 1 and 2 written and tested locally (step 1 on 2026-12-11; step 2, expenses + private receipts + dashboard restyle, on 2026-12-13). D1 `parsonage-db` and R2 `parsonage-receipts` were created on 2026-12-13 and `schema.sql` has been run on the remote D1 (all 5 tables). **Worker not deployed yet**: deploy with `npm run deploy` or by importing the repo in the Cloudflare dashboard. Repo: github.com/markon88/parsonage-allowance-tool. Plan + decisions: **`PLAN.md`**.
 
 ## Layout
 - `src/worker.js`: API. `GET /api/state` (seeds default categories on first visit, then returns years + categories), `PUT /api/years/:year`, `POST /api/categories`, `PATCH /api/categories/:id` (name/note/hidden), `POST /api/categories/:id/move` (up/down among siblings).

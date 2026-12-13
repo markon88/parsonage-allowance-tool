@@ -18,10 +18,10 @@
     {
       "binding": "DB",
       "database_name": "parsonage-db",
-      "database_id": "REPLACE_AFTER_d1_create"
+      "database_id": "f1ef7564-d2ec-40b9-b2c0-e287ef1bc47e"
     }
   ],
-  // Private receipts. Create once with: npx wrangler r2 bucket create parsonage-receipts
+  // Private receipts. The bucket exists (created 2026-12-13).
   "r2_buckets": [
     {
       "binding": "RECEIPTS",
