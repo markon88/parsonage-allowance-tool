@@ -1,0 +1,38 @@
+{
+  "name": "parsonage",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "account_id": "8202d9a7479726eff05d9211e9ffa53e",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "parsonage-db",
+      "database_id": "f1ef7564-d2ec-40b9-b2c0-e287ef1bc47e"
+    }
+  ],
+  // Private receipts. The bucket exists (created 2026-12-13).
+  "r2_buckets": [
+    {
+      "binding": "RECEIPTS",
+      "bucket_name": "parsonage-receipts"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "parsonage.churchtoolbox.app",
+      "custom_domain": true
+    }
+  ]
+  // Auth: no secrets. Sessions are verified against id.churchtoolbox.app (Hub).
+}

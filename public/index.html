@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Parsonage">
+<meta name="theme-color" content="#fbfaf7">
+<meta name="color-scheme" content="light">
+<title>Parsonage</title>
+<style>
+  :root {
+    color-scheme: light; /* keep WebKit form controls/pickers light even in device dark mode */
+    /* Calm palette: warm stone background, muted sage accent, soft slate text. */
+    --accent: #4f766b; --accent-ink: #3d5f56; --accent-soft: #e9f0ed;
+    --sky: #8aa3b5; --sand: #c9a86a;
+    --red: #a3473f;
+    --ink: #2f3a3d; --muted: #6f787b; --line: #e6e3dc; --bg: #f5f3ee; --card: #fff; --head: #fbfaf7;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    background: var(--head); color: var(--ink); padding: 12px 16px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  header h1 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: 2px; }
+  .home-btn {
+    background: transparent; color: var(--accent-ink); border: 1.5px solid #cfdcd7;
+    border-radius: 999px; padding: 6px 14px; font-size: 15px; font-weight: 600;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .card-title { font-weight: 700; font-size: 16px; }
+  button {
+    font-family: inherit; font-size: 16px; border: none; border-radius: 10px;
+    padding: 12px 16px; cursor: pointer; font-weight: 600;
+  }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+  .btn-outline { background: #fff; color: var(--accent-ink); border: 1.5px solid #cfdcd7; }
+  .btn-quiet { background: transparent; color: var(--muted); font-weight: 500; padding: 8px; }
+  .btn-link { background: transparent; color: var(--accent-ink); font-weight: 600; padding: 4px 0; font-size: 15px; }
+  .btn-danger { background: transparent; color: var(--red); border: 1.5px solid #e8cfcb; width: 100%; }
+  input, textarea, select {
+    font-family: inherit; font-size: 16px; /* 16px prevents iOS zoom-on-focus */
+    width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; color: var(--ink);
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #bcd2ca; border-color: var(--accent); }
+  input:-webkit-autofill, input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--ink);
+    -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
+  h2 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 20px 4px 8px; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+  .error { color: var(--red); font-size: 14px; margin-top: 8px; min-height: 18px; }
+  .empty { text-align: center; color: var(--muted); padding: 22px 12px; font-size: 15px; }
+  .hidden { display: none !important; }
+
+  .years { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .year-chip {
+    background: #fff; color: var(--accent-ink); border: 1.5px solid #d6e1dd;
+    border-radius: 999px; padding: 7px 16px; font-size: 15px;
+  }
+  .year-chip.on { background: var(--accent-soft); border-color: var(--accent); }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .kv:last-child { border-bottom: none; }
+  .kv .v { font-weight: 700; white-space: nowrap; }
+  .kv .v.blank { font-weight: 500; color: var(--muted); }
+
+  /* Dashboard */
+  .summary { background: linear-gradient(180deg, #fff 0%, #fbfcfa 100%); }
+  .big { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin-top: 2px; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .bar { height: 10px; background: #eeece6; border-radius: 999px; overflow: hidden; margin: 14px 0 6px; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .bar.over > span { background: var(--sand); }
+  .bar-legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .stat { background: var(--bg); border-radius: 10px; padding: 10px; }
+  .stat b { display: block; font-size: 17px; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+  .catline { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .catline:last-child { border-bottom: none; }
+  .catline .top { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .catline .top small { color: var(--muted); font-size: 12.5px; }
+  .catline .mini { height: 5px; background: #f0eee9; border-radius: 999px; margin-top: 6px; overflow: hidden; }
+  .catline .mini > span { display: block; height: 100%; background: var(--sky); border-radius: 999px; }
+  .links { display: flex; gap: 10px; }
+  .links button { flex: 1; }
+
+  /* Expense rows */
+  .entry { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .entry:last-child { border-bottom: none; }
+  .entry .when { width: 44px; text-align: center; flex: none; background: var(--bg); border-radius: 9px; padding: 5px 0; line-height: 1.1; }
+  .entry .when b { display: block; font-size: 16px; }
+  .entry .when span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .entry .what { flex: 1; min-width: 0; }
+  .entry .what div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry .what small { color: var(--muted); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry .amt { font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .amt.refund { color: var(--accent-ink); }
+  .clip { width: 14px; height: 14px; color: var(--muted); }
+  .month-head { display: flex; justify-content: space-between; margin: 18px 4px 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+
+  /* Receipts in the expense form */
+  .rcpt { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .rcpt:last-child { border-bottom: none; }
+  .rcpt a { flex: 1; color: var(--accent-ink); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-pick { display: block; border: 1.5px dashed #cfdcd7; border-radius: 10px; padding: 14px; text-align: center; color: var(--accent-ink); font-weight: 600; cursor: pointer; margin-top: 4px; }
+  .file-pick input { display: none; }
+  .amount-input { font-size: 24px; font-weight: 700; }
+
+  .cat {
+    display: flex; align-items: center; gap: 6px; padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cat:last-child { border-bottom: none; }
+  .cat .name { flex: 1; cursor: pointer; }
+  .cat .name small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .cat.child .name { padding-left: 18px; }
+  .cat.group .name { font-weight: 700; }
+  .cat.off .name { color: var(--muted); text-decoration: line-through; }
+  .arrow { background: var(--bg); color: var(--ink); padding: 6px 10px; font-size: 14px; border-radius: 8px; }
+  .arrow:disabled { opacity: .3; cursor: default; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot"></span><span id="title">Parsonage</span></h1>
+  <div style="display:flex;align-items:center;gap:10px">
+    <button class="home-btn" id="backBtn" onclick="showHome()">&#8962; Home</button>
+    <div id="account-menu"></div>
+  </div>
+</header>
+<main id="app"></main>
+
+<script src="https://id.churchtoolbox.app/ct-account-menu.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const app = $('app');
+let years = [];        // [{ year, designated_amount, fair_rental_value, notes }]
+let categories = [];   // [{ id, name, parent_id, note, sort, hidden }]
+let currentYear = new Date().getFullYear();
+
+const fmt$ = (n) => (Number(n) < 0 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (res.status === 401) {
+    location.href = 'https://id.churchtoolbox.app/login?return=' + encodeURIComponent(location.href);
+    throw new Error('login');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+async function refresh() {
+  const d = await api('/api/state');
+  years = d.years;
+  categories = d.categories;
+}
+function screen(title, { home = false } = {}) {
+  $('title').textContent = title;
+  $('backBtn').classList.toggle('hidden', home);
+  window.scrollTo(0, 0);
+}
+
+// ---------- Expenses (loaded one year at a time) ----------
+const entriesByYear = {}; // year → [{ id, date, category_id, amount, merchant, note, receipts: [...] }]
+async function loadEntries(year, force = false) {
+  if (force || !entriesByYear[year]) entriesByYear[year] = (await api(`/api/entries?year=${year}`)).entries;
+  return entriesByYear[year];
+}
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const catName = (id) => categories.find(c => c.id === id)?.name || 'Unknown category';
+// "Electricity" → "Utility Expenses" (the group it sits under), or '' at top level.
+const groupName = (id) => { const c = categories.find(x => x.id === id); return c?.parent_id ? catName(c.parent_id) : ''; };
+const CLIP = '<svg class="clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Has receipt"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>';
+
+function entryRow(e) {
+  const [, mo, d] = e.date.split('-').map(Number);
+  const sub = [e.amount < 0 ? 'Refund' : '', catName(e.category_id), e.note].filter(Boolean).join(' · ');
+  return `<div class="entry" onclick="showEntry('${e.id}')">
+    <div class="when"><b>${d}</b><span>${MONTHS[mo - 1]}</span></div>
+    <div class="what"><div>${esc(e.merchant || catName(e.category_id))}</div><small>${esc(sub)}</small></div>
+    <div class="amt ${e.amount < 0 ? 'refund' : ''}">${e.receipts.length ? CLIP : ''}${fmt$(e.amount)}</div>
+  </div>`;
+}
+
+// ---------- Home (dashboard) ----------
+async function showHome() {
+  screen('Parsonage', { home: true });
+  const year = currentYear;
+  let entries;
+  try { entries = await loadEntries(year); }
+  catch (e) { if (e.message !== 'login') app.innerHTML = `<div class="empty">Couldn't load: ${esc(e.message)}</div>`; return; }
+  if (year !== currentYear) return; // the year changed while loading
+  const y = years.find(x => x.year === year);
+
+  const shownYears = [...new Set([...years.map(x => x.year), year])].sort((a, b) => a - b);
+  let html = `<div class="years">
+    ${shownYears.map(n => `<button class="year-chip ${n === year ? 'on' : ''}" onclick="currentYear=${n};showHome()">${n}</button>`).join('')}
+    <button class="year-chip" onclick="showYear(null)">+ Year</button>
+  </div>`;
+
+  if (!y) {
+    html += `<div class="card">
+      <div class="card-title">Set up ${year}</div>
+      <div class="hint">Start with the housing allowance your church designated for ${year}.
+        It's on the designation from the church or conference, and also on your W-2.</div>
+      <button class="btn-outline" style="width:100%;margin-top:12px" onclick="showYear(${year})">Set up ${year}</button>
+    </div>`;
+  }
+
+  const total = entries.reduce((t, e) => t + e.amount, 0);
+  const receiptCount = entries.reduce((t, e) => t + e.receipts.length, 0);
+  const now = new Date();
+  const monthKey = `${year}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const thisMonth = year === now.getFullYear()
+    ? entries.filter(e => e.date.startsWith(monthKey)).reduce((t, e) => t + e.amount, 0) : null;
+  const designated = y?.designated_amount;
+  const pct = designated > 0 ? Math.max(0, Math.min(100, (total / designated) * 100)) : 0;
+
+  html += `<div class="card summary">
+    <div class="card-head">
+      <div class="sub">${year === now.getFullYear() ? `Recorded so far in ${year}` : `Recorded in ${year}`}</div>
+      ${y ? `<button class="btn-link" onclick="showYear(${year})">Year settings</button>` : ''}
+    </div>
+    <div class="big">${fmt$(total)}</div>
+    ${designated != null
+      ? `<div class="bar ${total > designated ? 'over' : ''}"><span style="width:${pct.toFixed(1)}%"></span></div>
+         <div class="bar-legend"><span>${designated > 0 ? Math.max(0, Math.round((total / designated) * 100)) : 0}% of designated</span><span>${fmt$(designated)} designated</span></div>`
+      : `<div class="sub" style="margin-top:8px">Designated allowance not entered yet.</div>`}
+    ${y?.fair_rental_value != null ? `<div class="bar-legend" style="margin-top:4px"><span>Fair rental value</span><span>${fmt$(y.fair_rental_value)}</span></div>` : ''}
+    <div class="stats">
+      <div class="stat"><b>${entries.length}</b><span>${entries.length === 1 ? 'expense' : 'expenses'}</span></div>
+      <div class="stat"><b>${receiptCount}</b><span>${receiptCount === 1 ? 'receipt' : 'receipts'}</span></div>
+      <div class="stat"><b>${thisMonth == null ? '–' : fmt$(thisMonth)}</b><span>${thisMonth == null ? 'this month' : MONTHS_LONG[now.getMonth()]}</span></div>
+    </div>
+  </div>
+  <button class="btn-primary" style="margin-bottom:12px" onclick="showEntry(null)">+ Add expense</button>`;
+
+  // Category totals, in the same order as the categories list.
+  const sums = {};
+  for (const e of entries) sums[e.category_id] = (sums[e.category_id] || 0) + e.amount;
+  const order = [];
+  categories.filter(c => !c.parent_id).forEach(c => { order.push(c); childrenOf(c.id).forEach(k => order.push(k)); });
+  const used = order.filter(c => sums[c.id]);
+  const max = Math.max(0, ...used.map(c => sums[c.id]));
+  html += `<h2>By category</h2><div class="card">
+    ${used.length ? used.map(c => `<div class="catline">
+        <div class="top"><span>${esc(c.name)}${groupName(c.id) ? ` <small>${esc(groupName(c.id))}</small>` : ''}</span><b>${fmt$(sums[c.id])}</b></div>
+        <div class="mini"><span style="width:${max > 0 ? Math.max(0, sums[c.id] / max * 100).toFixed(1) : 0}%"></span></div>
+      </div>`).join('') : `<div class="empty">Nothing recorded for ${year} yet.</div>`}
+  </div>`;
+
+  html += `<h2>Recent</h2><div class="card">
+    ${entries.length ? entries.slice(0, 5).map(entryRow).join('') : `<div class="empty">Your expenses will show here.</div>`}
+    ${entries.length > 5 ? `<button class="btn-link" style="margin-top:8px" onclick="showEntries()">See all ${entries.length} expenses</button>` : ''}
+  </div>
+  <div class="links">
+    <button class="btn-outline" onclick="showEntries()">All expenses</button>
+    <button class="btn-outline" onclick="showCategories()">Categories</button>
+  </div>`;
+  app.innerHTML = html;
+}
+
+// ---------- All expenses for the year, by month ----------
+async function showEntries() {
+  screen(`${currentYear} expenses`);
+  const entries = await loadEntries(currentYear);
+  const byMonth = {};
+  for (const e of entries) (byMonth[e.date.slice(5, 7)] ||= []).push(e);
+  const months = Object.keys(byMonth).sort().reverse();
+  app.innerHTML = `
+    <button class="btn-primary" onclick="showEntry(null)">+ Add expense</button>
+    ${months.length ? months.map(mo => `
+      <div class="month-head"><span>${MONTHS_LONG[Number(mo) - 1]}</span><span>${fmt$(byMonth[mo].reduce((t, e) => t + e.amount, 0))}</span></div>
+      <div class="card">${byMonth[mo].map(entryRow).join('')}</div>`).join('')
+    : `<div class="card" style="margin-top:12px"><div class="empty">No expenses recorded for ${currentYear} yet.</div></div>`}`;
+}
+
+// ---------- Add / edit one expense ----------
+let pendingFiles = []; // files picked in the form, uploaded after the expense is saved
+
+function categoryOptions(selected) {
+  const usable = (c) => isShown(c) || c.id === selected;
+  let html = '<option value="">Choose a category</option>';
+  for (const c of categories.filter(x => !x.parent_id)) {
+    const kids = childrenOf(c.id).filter(usable);
+    if (isGroup(c)) {
+      if (kids.length) html += `<optgroup label="${esc(c.name)}">${kids.map(k =>
+        `<option value="${k.id}" ${k.id === selected ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</optgroup>`;
+      if (c.id === selected) html += `<option value="${c.id}" selected>${esc(c.name)}</option>`;
+    } else if (usable(c)) {
+      html += `<option value="${c.id}" ${c.id === selected ? 'selected' : ''}>${esc(c.name)}</option>`;
+    }
+  }
+  return html;
+}
+
+function showEntry(id) {
+  const e = id ? Object.values(entriesByYear).flat().find(x => x.id === id) : null;
+  if (id && !e) return showHome();
+  pendingFiles = [];
+  screen(e ? 'Edit expense' : 'Add expense');
+  const payees = [...new Set((entriesByYear[currentYear] || []).map(x => x.merchant).filter(Boolean))].sort();
+  app.innerHTML = `
+    <div class="card">
+      <label style="margin-top:0">Amount</label>
+      <input id="f_amount" class="amount-input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${e ? Math.abs(e.amount) : ''}">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px;font-size:15px;color:var(--ink)">
+        <input type="checkbox" id="f_refund" style="width:auto" ${e && e.amount < 0 ? 'checked' : ''}>
+        This is a refund (takes it off the total)
+      </label>
+      <label>Date</label>
+      <input id="f_date" type="date" value="${e ? e.date : todayStr()}">
+      <label>Category</label>
+      <select id="f_cat">${categoryOptions(e?.category_id)}</select>
+      <label>Paid to</label>
+      <input id="f_merchant" list="payees" value="${esc(e?.merchant || '')}" placeholder="e.g. Duke Energy" autocomplete="off">
+      <datalist id="payees">${payees.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+      <label>Note (optional)</label>
+      <input id="f_note" value="${esc(e?.note || '')}" placeholder="e.g. November bill">
+    </div>
+    <div class="card">
+      <div class="card-title">Receipts</div>
+      <div id="rcptList">${(e?.receipts || []).map(r => `<div class="rcpt">
+          <a href="/api/receipts/${r.id}" target="_blank" rel="noopener">${esc(r.filename)}</a>
+          <button class="btn-quiet" style="color:var(--red)" onclick="deleteReceipt('${e.id}','${r.id}')">Remove</button>
+        </div>`).join('')}</div>
+      <div id="newFiles"></div>
+      <label class="file-pick">+ Add a photo or PDF
+        <input type="file" accept="image/*,application/pdf" multiple onchange="pickFiles(this)">
+      </label>
+      <div class="hint">Receipts are private to your account.</div>
+    </div>
+    <div class="error" id="entryErr"></div>
+    <button class="btn-primary" id="saveBtn" onclick="saveEntry(${e ? `'${e.id}'` : 'null'})">${e ? 'Save changes' : 'Save expense'}</button>
+    <button class="btn-quiet" style="width:100%;margin-top:6px" onclick="showHome()">Cancel</button>
+    ${e ? `<button class="btn-danger" style="margin-top:18px" onclick="deleteEntry('${e.id}')">Delete this expense</button>` : ''}`;
+  if (!e) $('f_amount').focus();
+}
+function pickFiles(input) {
+  for (const f of input.files) {
+    if (f.size > 15 * 1024 * 1024) { $('entryErr').textContent = `${f.name} is over 15 MB`; continue; }
+    pendingFiles.push(f);
+  }
+  input.value = '';
+  $('newFiles').innerHTML = pendingFiles.map((f, i) => `<div class="rcpt"><span style="flex:1">${esc(f.name)}</span>
+    <button class="btn-quiet" onclick="pendingFiles.splice(${i},1);pickFiles({files:[]})">Remove</button></div>`).join('');
+}
+async function uploadReceipt(entryId, file) {
+  const res = await fetch(`/api/entries/${entryId}/receipts?filename=${encodeURIComponent(file.name)}`, {
+    method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file,
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Couldn't upload ${file.name}`);
+}
+async function saveEntry(id) {
+  const btn = $('saveBtn');
+  try {
+    // The iPhone number pad has no minus key, so a refund is a tick box; it's saved as a negative amount.
+    const typed = Math.abs(Number($('f_amount').value));
+    if (!(typed > 0)) throw new Error('Enter an amount greater than 0');
+    const amount = $('f_refund').checked ? -typed : typed;
+    if (!$('f_date').value) throw new Error('Pick a date');
+    if (!$('f_cat').value) throw new Error('Pick a category');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const body = JSON.stringify({ amount, date: $('f_date').value, category_id: $('f_cat').value,
+      merchant: $('f_merchant').value, note: $('f_note').value });
+    const entryId = id
+      ? (await api(`/api/entries/${id}`, { method: 'PATCH', body }), id)
+      : (await api('/api/entries', { method: 'POST', body })).id;
+    // If an upload fails, the expense is already saved: a retry edits it and sends only the files left.
+    btn.onclick = () => saveEntry(entryId);
+    const count = pendingFiles.length;
+    while (pendingFiles.length) {
+      btn.textContent = `Uploading receipt ${count - pendingFiles.length + 1} of ${count}…`;
+      await uploadReceipt(entryId, pendingFiles[0]);
+      pendingFiles.shift();
+    }
+    const year = Number($('f_date').value.slice(0, 4));
+    for (const k of Object.keys(entriesByYear)) delete entriesByYear[k];
+    currentYear = year;
+    showHome();
+  } catch (e) {
+    $('entryErr').textContent = e.message;
+    pickFiles({ files: [] });
+    if (btn.disabled) { btn.disabled = false; btn.textContent = 'Try again'; }
+  }
+}
+async function deleteEntry(id) {
+  if (!confirm('Delete this expense and its receipts?')) return;
+  try {
+    await api(`/api/entries/${id}`, { method: 'DELETE' });
+    await loadEntries(currentYear, true);
+    showHome();
+  } catch (e) { $('entryErr').textContent = e.message; }
+}
+async function deleteReceipt(entryId, receiptId) {
+  if (!confirm('Remove this receipt?')) return;
+  try {
+    await api(`/api/receipts/${receiptId}`, { method: 'DELETE' });
+    const e = Object.values(entriesByYear).flat().find(x => x.id === entryId);
+    if (e) e.receipts = e.receipts.filter(r => r.id !== receiptId);
+    showEntry(entryId);
+  } catch (e) { $('entryErr').textContent = e.message; }
+}
+
+// ---------- Year settings ----------
+function showYear(year) {
+  const isNew = year === null;
+  const y = years.find(x => x.year === year) || {};
+  const suggested = isNew ? nextYearToAdd() : year;
+  screen(isNew ? 'Add a year' : `${year} settings`);
+  app.innerHTML = `
+    <div class="card">
+      ${isNew || !years.some(x => x.year === year)
+        ? `<label style="margin-top:0">Year</label>
+           <input id="f_year" type="number" inputmode="numeric" min="2000" max="2100" value="${suggested}">`
+        : `<input id="f_year" type="hidden" value="${year}">`}
+      <label>Designated housing allowance</label>
+      <input id="f_designated" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"
+             value="${y.designated_amount ?? ''}">
+      <div class="hint">The amount your church or conference designated for this year. It also appears on your W-2.</div>
+
+      <label>Fair rental value (optional)</label>
+      <input id="f_frv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Leave blank if you don't use it"
+             value="${y.fair_rental_value ?? ''}">
+      <div class="hint">Only for a home you own, and only if you have the figure. Ask your CPA how to arrive at it;
+        this tool just records it next to your other amounts.</div>
+
+      <label>Notes (optional)</label>
+      <input id="f_notes" value="${esc(y.notes || '')}" placeholder="e.g. Board approved Nov 2025">
+      <div class="error" id="yearErr"></div>
+      <button class="btn-primary" style="margin-top:10px" onclick="saveYear()">Save</button>
+      <button class="btn-quiet" style="width:100%;margin-top:6px" onclick="showHome()">Cancel</button>
+    </div>`;
+}
+function nextYearToAdd() {
+  const now = new Date().getFullYear();
+  if (!years.some(y => y.year === now)) return now;
+  return Math.max(...years.map(y => y.year)) + 1;
+}
+async function saveYear() {
+  try {
+    const year = Number($('f_year').value);
+    if (!(year >= 2000 && year <= 2100)) throw new Error('Pick a year between 2000 and 2100');
+    await api(`/api/years/${year}`, { method: 'PUT', body: JSON.stringify({
+      designated_amount: $('f_designated').value,
+      fair_rental_value: $('f_frv').value,
+      notes: $('f_notes').value,
+    })});
+    await refresh();
+    currentYear = year;
+    showHome();
+  } catch (e) { $('yearErr').textContent = e.message; }
+}
+
+// ---------- Categories ----------
+const isGroup = (c) => categories.some(x => x.parent_id === c.id);
+const childrenOf = (id) => categories.filter(c => c.parent_id === id);
+// A category is shown unless it, or the group it sits under, is hidden.
+const isShown = (c) => !c.hidden && !(c.parent_id && categories.find(x => x.id === c.parent_id)?.hidden);
+
+function catRow(c, sibs, i, child) {
+  return `<div class="cat ${child ? 'child' : ''} ${isGroup(c) ? 'group' : ''} ${c.hidden ? 'off' : ''}">
+    <div class="name" onclick="showCategory('${c.id}')">${esc(c.name)}${c.note ? `<small>${esc(c.note)}</small>` : ''}</div>
+    <button class="arrow" ${i === 0 ? 'disabled' : ''} onclick="moveCategory('${c.id}','up')" aria-label="Move up">&#9650;</button>
+    <button class="arrow" ${i === sibs.length - 1 ? 'disabled' : ''} onclick="moveCategory('${c.id}','down')" aria-label="Move down">&#9660;</button>
+  </div>`;
+}
+function showCategories() {
+  screen('Categories');
+  const top = categories.filter(c => !c.parent_id);
+  let rows = '';
+  top.forEach((c, i) => {
+    rows += catRow(c, top, i, false);
+    const kids = childrenOf(c.id);
+    kids.forEach((k, j) => { rows += catRow(k, kids, j, true); });
+  });
+  app.innerHTML = `
+    <div class="card">
+      ${rows || '<div class="empty">No categories yet.</div>'}
+    </div>
+    <div class="hint" style="margin:0 4px 12px">Tap a category to rename it, hide it, or add sub-categories under it. Hidden categories are crossed out
+      and won't be offered when you add an expense.</div>
+    <div class="card">
+      <label style="margin-top:0">Add a category</label>
+      <input id="f_newName" placeholder="e.g. Water &amp; Sewer">
+      <label>Put it under</label>
+      <select id="f_newParent">
+        <option value="">Top level (its own line)</option>
+        ${top.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+      </select>
+      <div class="error" id="catErr"></div>
+      <button class="btn-primary" style="margin-top:6px" onclick="addCategory()">Add category</button>
+    </div>`;
+}
+async function addCategory() {
+  try {
+    const name = $('f_newName').value.trim();
+    if (!name) throw new Error('Type a name first');
+    await api('/api/categories', { method: 'POST', body: JSON.stringify({ name, parent_id: $('f_newParent').value || null }) });
+    await refresh();
+    showCategories();
+  } catch (e) { $('catErr').textContent = e.message; }
+}
+async function moveCategory(id, dir) {
+  await api(`/api/categories/${id}/move`, { method: 'POST', body: JSON.stringify({ dir }) });
+  await refresh();
+  showCategories();
+}
+function showCategory(id) {
+  const c = categories.find(x => x.id === id);
+  if (!c) return showCategories();
+  const parent = categories.find(x => x.id === c.parent_id);
+  screen('Edit category');
+  app.innerHTML = `
+    <div class="card">
+      ${parent ? `<div class="hint" style="margin-top:0">Under ${esc(parent.name)}</div>` : ''}
+      <label ${parent ? '' : 'style="margin-top:0"'}>Name</label>
+      <input id="f_name" value="${esc(c.name)}">
+      <label>Note (optional)</label>
+      <input id="f_note" value="${esc(c.note || '')}" placeholder="A short reminder shown under the name">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:14px;font-size:15px;color:var(--ink)">
+        <input type="checkbox" id="f_hidden" style="width:auto" ${c.hidden ? 'checked' : ''}>
+        Hide this category
+      </label>
+      ${isGroup(c) ? `<div class="hint">This is a group heading. Hiding it also hides everything under it.</div>` : ''}
+      <div class="error" id="editErr"></div>
+      <button class="btn-primary" style="margin-top:10px" onclick="saveCategory('${c.id}')">Save</button>
+      <button class="btn-quiet" style="width:100%;margin-top:6px" onclick="showCategories()">Cancel</button>
+    </div>
+    ${parent ? '' : `
+    <div class="card">
+      <label style="margin-top:0">Add a sub-category under ${esc(c.name)}</label>
+      <input id="f_subName" placeholder="${isGroup(c) ? 'Name' : 'e.g. ' + esc(c.name) + ' - Spouse'}">
+      ${isGroup(c) ? '' : `<div class="hint">${esc(c.name)} becomes a group heading, and expenses go in the sub-categories under it.</div>`}
+      <div class="error" id="subErr"></div>
+      <button class="btn-outline" style="width:100%;margin-top:8px" onclick="addSubCategory('${c.id}')">Add sub-category</button>
+    </div>`}`;
+}
+async function addSubCategory(parentId) {
+  try {
+    const name = $('f_subName').value.trim();
+    if (!name) throw new Error('Type a name first');
+    await api('/api/categories', { method: 'POST', body: JSON.stringify({ name, parent_id: parentId }) });
+    await refresh();
+    showCategories();
+  } catch (e) { $('subErr').textContent = e.message; }
+}
+async function saveCategory(id) {
+  try {
+    const name = $('f_name').value.trim();
+    if (!name) throw new Error('Name is required');
+    await api(`/api/categories/${id}`, { method: 'PATCH', body: JSON.stringify({
+      name, note: $('f_note').value, hidden: $('f_hidden').checked,
+    })});
+    await refresh();
+    showCategories();
+  } catch (e) { $('editErr').textContent = e.message; }
+}
+
+// ---------- Boot ----------
+$('backBtn').classList.add('hidden');
+refresh().then(() => {
+  // Open on this calendar year if it's set up (or nothing is), otherwise the most recent year.
+  if (years.length && !years.some(y => y.year === currentYear)) currentYear = years[0].year;
+  showHome();
+}).catch(e => {
+  if (e.message !== 'login') app.innerHTML = `<div class="empty">Couldn't load: ${esc(e.message)}</div>`;
+});
+window.CTAccountMenu?.mount($('account-menu'), { toolName: 'Parsonage', toolId: 'parsonage' });
+</script>
+</body>
+</html>
